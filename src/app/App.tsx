@@ -1,18 +1,17 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const mascot = "/assets/367674328563ee85.svg";
 const width = 426;
 const height = 405;
 const eyes = [
-  { x: 182.5, y: 213.2, crop: "174,203 191,203 191,224 177,224 177,220 174,216" },
-  { x: 264.5, y: 215.5, crop: "256,205 273,205 273,218.8 271,221.5 268,225.5 260,226 256,220" },
+  { x: 182.5, y: 213.2, ry: 8.9, cover: "174,203 191,203 191,224 177,224 177,220 174,216" },
+  { x: 264.5, y: 215.5, ry: 9.4, cover: "256,205 273,205 273,218.8 271,221.5 268,225.5 260,226 256,220" },
 ];
 
 type Point = { x: number; y: number };
 
 export default function App() {
   const frame = useRef<HTMLDivElement>(null);
-  const clipId = useId();
   const [pointer, setPointer] = useState<Point | null>(null);
   const [image, setImage] = useState<"ready" | "error" | null>(null);
 
@@ -75,28 +74,9 @@ export default function App() {
             className="pointer-events-none absolute inset-0 size-full"
             viewBox={`0 0 ${width} ${height}`}
           >
-            {/* Cover the resting pupils, then move clipped copies of the original artwork. */}
-            <defs>
-              <filter
-                id={`${clipId}-ink`}
-                filterUnits="userSpaceOnUse"
-                x="173"
-                y="202"
-                width="101"
-                height="25"
-                colorInterpolationFilters="sRGB"
-              >
-                {/* Convert the pupil ink to alpha so the cropped skin doesn't move with it. */}
-                <feColorMatrix values="0 0 0 0 .208  0 0 0 0 .169  0 0 0 0 .169  -1.288 0 0 0 1.268" />
-              </filter>
-              {eyes.map(({ crop }, index) => (
-                <clipPath key={crop} id={`${clipId}-${index}`}>
-                  <polygon points={crop} />
-                </clipPath>
-              ))}
-            </defs>
-            {eyes.map(({ crop }) => <polygon key={crop} points={crop} fill="#FBF6F3" />)}
-            {eyes.map(({ x, y, crop }, index) => {
+            {/* The original resting artwork stays intact when tracking is inactive. */}
+            {eyes.map(({ cover }) => <polygon key={cover} points={cover} fill="#FBF6F3" />)}
+            {eyes.map(({ x, y, ry, cover }) => {
               const dx = pointer.x - x;
               const dy = pointer.y - y;
               const distance = Math.max(52, Math.hypot(dx, dy));
@@ -104,15 +84,13 @@ export default function App() {
               const moveY = (dy / distance) * 8;
 
               return (
-                <g key={crop} transform={`translate(${moveX} ${moveY})`}>
-                  <image
-                    href={mascot}
-                    width={width}
-                    height={height}
-                    clipPath={`url(#${clipId}-${index})`}
-                    filter={`url(#${clipId}-ink)`}
-                  />
-                </g>
+                <ellipse
+                  key={cover}
+                  rx="7.3"
+                  ry={ry}
+                  fill="#352B2B"
+                  transform={`translate(${x + moveX} ${y + moveY}) rotate(8)`}
+                />
               );
             })}
           </svg>
