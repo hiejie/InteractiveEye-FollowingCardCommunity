@@ -1,4 +1,5 @@
 {
+  "description": "An interactive design experience where animated eyes follow the mouse, adding playful, responsive movement for visitors.",
   "robots": {
     "index": false
   },
